@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0e6b75">
+<title>Blood Reading Log — Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#142b35;background:#f2f6f7;--teal:#0e6b75;--line:#dbe5e8;--muted:#61747d}
+*{box-sizing:border-box}body{margin:0}header{background:#123d48;color:white;padding:20px max(20px,calc((100% - 1120px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header strong{font-size:19px}header span{font-size:13px;opacity:.8}.wrap{max-width:1120px;margin:26px auto;padding:0 18px}.panel,.stat{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 3px 12px #173b4710}.login{max-width:440px;margin:50px auto}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}.stat small{color:var(--muted)}.stat b{display:block;font-size:27px;margin-top:8px}.toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}input,select,button{font:inherit;border-radius:9px;padding:10px 12px;border:1px solid var(--line)}input,select{background:white;color:#142b35}button{cursor:pointer;background:var(--teal);color:white;border-color:var(--teal);font-weight:600}button.secondary{background:white;color:#142b35;border-color:var(--line)}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:600;font-size:12px}td.email{max-width:250px;overflow:hidden;text-overflow:ellipsis}.table-wrap{overflow:auto}.pill{display:inline-block;border-radius:999px;background:#eaf4f3;color:#145a54;padding:4px 9px;font-size:12px}.error{color:#a52e2e}.muted{color:var(--muted);font-size:13px}.notice{background:#fff8e8;border:1px solid #f0dfb4;border-radius:10px;padding:12px;color:#624c19;font-size:13px;margin:14px 0}.hidden{display:none!important}@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{margin:18px auto}header{padding:18px}}@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}.stat{padding:13px}.stat b{font-size:23px}}
+</style>
+</head>
+<body>
+<header><div><strong>Blood Reading Log</strong><br><span>Administration console</span></div><button id="signOut" class="secondary hidden">Sign out</button></header>
+<main class="wrap">
+<section id="loginPanel" class="panel login">
+<h2 style="margin:0 0 6px">Admin sign in</h2><p class="muted">Use an account that has been explicitly granted the admin role by the database owner.</p>
+<label class="muted" for="email">Email</label><input id="email" type="email" autocomplete="username" style="width:100%;margin:5px 0 12px">
+<label class="muted" for="password">Password</label><input id="password" type="password" autocomplete="current-password" style="width:100%;margin:5px 0 14px">
+<button id="login" style="width:100%">Sign in</button><p id="loginMsg" class="muted" role="status"></p>
+</section>
+<section id="denied" class="panel hidden"><h2>Access not granted</h2><p>This account is not listed as an administrator. Ask the project owner to grant access in Supabase, then sign in again.</p><button id="deniedOut" class="secondary">Sign out</button></section>
+<section id="dashboard" class="hidden">
+<div class="toolbar"><div><h1 style="margin:0">Business overview</h1><p class="muted" style="margin:5px 0">Account and billing metrics only. Medical readings are never displayed here.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="refresh">Refresh data</button><button id="csv" class="secondary">Export CSV</button></div></div>
+<div class="notice">Privacy boundary: this console intentionally excludes blood test values, diagnoses, charts, and doctor reports. Only account and billing metadata is shown.</div>
+<div class="grid">
+<div class="stat"><small>Accounts with billing records</small><b id="users">—</b></div>
+<div class="stat"><small>Active subscriptions</small><b id="active">—</b></div>
+<div class="stat"><small>Past-due subscriptions</small><b id="pastdue">—</b></div>
+<div class="stat"><small>Payment attempts</small><b id="payments">—</b></div>
+</div>
+<section class="panel">
+<div class="toolbar"><div><h2 style="margin:0">Customers & subscriptions</h2><span class="muted">Email, plan, status and dates</span></div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="search" placeholder="Filter by email" aria-label="Filter by email"><select id="status"><option value="">All statuses</option><option>active</option><option>inactive</option><option>pending</option><option>past_due</option><option>non_renewing</option><option>cancelled</option></select></div></div>
+<div class="table-wrap"><table><thead><tr><th>Email</th><th>Plan</th><th>Status</th><th>Period end</th><th>Updated</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="muted">Sign in to load data.</td></tr></tbody></table></div><p id="dataMsg" class="muted" role="status"></p>
+</section>
+<p class="muted" style="margin:16px 2px">Revenue is not estimated from subscription status. Reconcile actual successful charges and refunds in Paystack before using financial figures for accounting.</p>
+</section>
+</main>
+<script src="supabase-config.js"></script>
+<script>
+(() => {
+ const cfg=window.BLOODLOG_SUPABASE||{};
+ const ready=window.supabase&&cfg.url&&cfg.anonKey&&!cfg.url.includes("YOUR_")&&!cfg.anonKey.includes("YOUR_");
+ const $=id=>document.getElementById(id);
+ let client=null, records=[], attempts=[];
+ const show=(id,on)=>$(id).classList.toggle("hidden",!on);
+ const msg=(id,t)=>$(id).textContent=t;
+ if(!ready){msg("loginMsg","Add your Supabase URL and anon/publishable key to supabase-config.js before signing in.");$("login").disabled=true;return;}
+ client=window.supabase.createClient(cfg.url,cfg.anonKey);
+ async function roleCheck(){
+   const {data:{user}}=await client.auth.getUser();
+   if(!user){show("loginPanel",true);show("dashboard",false);show("denied",false);show("signOut",false);return;}
+   const {data,error}=await client.from("bloodlog_admins").select("user_id").eq("user_id",user.id).maybeSingle();
+   if(error||!data){show("loginPanel",false);show("dashboard",false);show("denied",true);show("signOut",true);return;}
+   show("loginPanel",false);show("denied",false);show("dashboard",true);show("signOut",true);await load();
+ }
+ async function load(){
+   msg("dataMsg","Loading…");
+   const [s,p]=await Promise.all([
+     client.from("bloodlog_subscriptions").select("user_id,email,plan,status,current_period_end,updated_at").order("updated_at",{ascending:false}).limit(1000),
+     client.from("bloodlog_payment_attempts").select("reference,status,created_at").order("created_at",{ascending:false}).limit(1000)
+   ]);
+   if(s.error||p.error){msg("dataMsg","Could not load admin data. Check Stage 5 SQL, admin role and RLS policies.");return;}
+   records=s.data||[];attempts=p.data||[];
+   $("users").textContent=records.length;
+   $("active").textContent=records.filter(x=>x.status==="active").length;
+   $("pastdue").textContent=records.filter(x=>x.status==="past_due").length;
+   $("payments").textContent=attempts.length;
+   render();msg("dataMsg",`Loaded ${records.length} billing records. No health readings accessed.`);
+ }
+ function render(){
+   const q=$("search").value.trim().toLowerCase(), st=$("status").value;
+   const filtered=records.filter(x=>(!q||(x.email||"").toLowerCase().includes(q))&&(!st||x.status===st));
+   $("rows").innerHTML=filtered.length?filtered.map(x=>`<tr><td class="email" title="${esc(x.email||"")}">${esc(x.email||"—")}</td><td>${esc(x.plan||"free")}</td><td><span class="pill">${esc(x.status||"unknown")}</span></td><td>${date(x.current_period_end)}</td><td>${date(x.updated_at)}</td></tr>`).join(""):'<tr><td colspan="5" class="muted">No matching records.</td></tr>';
+ }
+ function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+ function date(v){return v?new Date(v).toLocaleDateString():"—";}
+ $("login").onclick=async()=>{msg("loginMsg","Signing in…");const {error}=await client.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){msg("loginMsg",error.message);return;}await roleCheck();};
+ async function logout(){await client.auth.signOut();await roleCheck();}
+ $("signOut").onclick=logout;$("deniedOut").onclick=logout;
+ $("refresh").onclick=load;$("search").oninput=render;$("status").onchange=render;
+ $("csv").onclick=()=>{const head=["email","plan","status","current_period_end","updated_at"];const lines=[head.join(","),...records.map(r=>head.map(k=>`"${String(r[k]??"").replace(/"/g,'""')}"`).join(","))];const blob=new Blob([lines.join("\n")],{type:"text/csv"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="blood-reading-log-customers.csv";a.click();URL.revokeObjectURL(a.href);};
+ client.auth.onAuthStateChange(()=>setTimeout(roleCheck,0));roleCheck();
+})();
+</script>
+</body></html>
