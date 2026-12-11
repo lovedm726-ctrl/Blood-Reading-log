@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blood Reading Log</title>
+
+  <meta name="theme-color" content="#0e6b75">
+  <meta name="description" content="A personal log for blood test readings, trends, targets and doctor-friendly reports.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f7;--surface:#fff;--ink:#12242e;--mute:#5b6e79;--line:#d8e1e6;--teal:#0e6b75;--ok:#2e7d5b;--low:#2a5fbf;--high:#c23b3b;--track:#e3eaee;--zone:#cfe8dc;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a20;--surface:#162830;--ink:#e6eef2;--mute:#97aab4;--line:#26414c;--teal:#4fc1cc;--ok:#5fc59a;--low:#7ea6f5;--high:#f08080;--track:#24404b;--zone:#1f4a40;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1a20;--surface:#162830;--ink:#e6eef2;--mute:#97aab4;--line:#26414c;--teal:#4fc1cc;--ok:#5fc59a;--low:#7ea6f5;--high:#f08080;--track:#24404b;--zone:#1f4a40;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 44px}
+h1{font-size:26px;line-height:1.15;margin:4px 0 6px;font-weight:600;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 14px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
+.tabs button{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 14px inherit;font-family:inherit;padding:8px 14px;border-radius:999px;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tabs button[aria-pressed="true"],:root:not([data-theme="light"]) .add{color:#06242a}}\n@media(max-width:520px){main{padding:18px 12px 34px}h1{font-size:24px}.card{padding:14px}.fld>div{min-width:calc(50% - 6px)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 2px 8px rgba(18,36,46,.025)}
+.fld{display:flex;gap:10px;flex-wrap:wrap}
+.fld label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.fld>div{flex:1;min-width:130px}
+input,select{width:100%;font:500 16px inherit;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.add{width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:var(--teal);color:#fff;font:600 16px inherit;font-family:inherit;cursor:pointer}
+.latest{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.big{font-size:34px;font-weight:600;letter-spacing:-.02em}
+.st{font-weight:500}
+.s-ok{color:var(--ok)}.s-low{color:var(--low)}.s-high{color:var(--high)}
+.meta{font-size:13px;color:var(--mute)}
+svg{width:100%;height:auto;display:block}
+.entry{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.entry:first-child{border-top:0}
+.entry .v{font-weight:600;min-width:84px}
+.entry .d{flex:1;font-size:13px;color:var(--mute)}
+.entry button{border:0;background:none;color:var(--mute);font:14px inherit;font-family:inherit;cursor:pointer;padding:6px}
+.empty{color:var(--mute);font-size:15px}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+
+/* Stage 1 dashboard refresh */
+.overview{background:linear-gradient(135deg,#123d48,#0e6b75);color:#fff;border-radius:18px;padding:18px;margin:18px 0 16px;box-shadow:0 12px 28px rgba(14,107,117,.13)}
+.overview-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.eyebrow{font-size:10px;font-weight:600;letter-spacing:.14em;opacity:.72;margin-bottom:4px}
+.overview-title{font-size:19px;font-weight:600;letter-spacing:-.02em}
+.print-btn{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;padding:9px 12px;border-radius:9px;font:600 12px inherit;font-family:inherit;cursor:pointer}
+.stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.stat-card{background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.13);border-radius:12px;padding:12px;min-width:0}
+.stat-label,.stat-foot{display:block;font-size:11px;opacity:.78}
+.stat-card strong{display:block;font-size:24px;line-height:1.25;margin:5px 0;overflow-wrap:anywhere}
+.overview-foot{font-size:12px;opacity:.8;margin-top:12px}
+@media(max-width:420px){.stat-grid{grid-template-columns:1fr 1fr}.stat-card:last-child{grid-column:span 2}.overview{padding:15px}.overview-title{font-size:17px}}
+button{touch-action:manipulation}
+input,select,textarea{max-width:100%}
+@media print{
+  body{background:#fff!important;color:#111!important;font-size:12px}
+  main{max-width:none;padding:0}
+  .tabs,.add,.print-btn,#copy,#bexp,#bimp,#rsel,#treset,#tsave,.note{display:none!important}
+  .overview{background:#fff!important;color:#111!important;border:1px solid #bbb;box-shadow:none}
+  .stat-card{background:#fff!important;color:#111!important;border:1px solid #bbb}
+  .stat-label,.stat-foot,.overview-foot,.eyebrow{color:#444!important;opacity:1}
+  .card{break-inside:avoid;border:1px solid #ccc}
+  #chartcard{display:block!important}
+  #hist{display:block!important}
+}
+
+
+/* Stage 4: commercial plans */
+.pricing-wrap{margin:18px 0 16px}
+.pricing-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.pricing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.plan-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.plan-card.featured{border:2px solid var(--teal);box-shadow:0 8px 24px rgba(14,107,117,.09)}
+.plan-price{font-size:27px;font-weight:700;letter-spacing:-.03em;margin:8px 0 2px}
+.plan-list{padding-left:18px;color:var(--mute);font-size:13px;line-height:1.7;margin:12px 0}
+.plan-btn{width:100%;border:0;border-radius:9px;padding:11px 12px;background:var(--teal);color:#fff;font:600 14px inherit;font-family:inherit;cursor:pointer}
+.plan-btn.secondary{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+#billingMessage{margin-top:10px}
+@media(max-width:560px){.pricing-grid{grid-template-columns:1fr}}
+
+
+/* Stage 6 reports and trend insights */
+#visitNotes{width:100%;resize:vertical;min-height:90px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:14px/1.5 inherit;font-family:inherit}
+.trend-row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.trend-row:first-child{border-top:0}
+.trend-name{font-weight:600}
+.trend-detail{font-size:13px;color:var(--mute);text-align:right}
+.trend-tag{font-size:12px;border-radius:999px;padding:3px 8px;background:var(--bg);display:inline-block;margin-top:4px}
+.report-sheet{border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:10px;background:var(--surface);color:var(--ink)}
+.report-sheet h3{margin:0 0 8px;font-size:17px}
+.report-sheet p{margin:5px 0}
+.report-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.report-table th,.report-table td{text-align:left;padding:7px;border-bottom:1px solid var(--line)}
+@media print{
+  body.report-print #accountCard,body.report-print #pricing,body.report-print #units,body.report-print #sexes,body.report-print #tabs,body.report-print #due,body.report-print #tgt,body.report-print #chartcard,body.report-print #hist,body.report-print #copy,body.report-print #cmsg,body.report-print #out,body.report-print #rsel,body.report-print #bexp,body.report-print #bimp,body.report-print #bbox,body.report-print #appointmentCard,body.report-print #insightsCard>div:first-child+div,body.report-print #insightsCard>div:nth-child(3){display:none!important}
+  body.report-print #insightsCard{display:block!important;border:0;box-shadow:none;padding:0}
+  body.report-print #reportPreview{display:block!important;font-size:12px;color:#111!important}
+  body.report-print .report-sheet{border:0;padding:0;color:#111!important}
+  body.report-print .report-sheet *{color:#111!important}
+  body.report-print #overview{display:none!important}
+}
+
+</style>
+</head>
+<body>
+<main>
+  <h1>Blood reading log</h1>
+  <p class="sub">Record results from your own meter or lab report and watch the trend.</p>
+  <section class="overview" id="overview" aria-label="Health tracking overview">
+    <div class="overview-head">
+      <div><div class="eyebrow">YOUR HEALTH SNAPSHOT</div><div class="overview-title">Your readings at a glance</div></div>
+      <button class="print-btn" id="printReport" type="button">Print / Save PDF</button>
+    </div>
+    <div class="stat-grid">
+      <article class="stat-card"><span class="stat-label">Total readings</span><strong id="statTotal">0</strong><span class="stat-foot">All tests recorded</span></article>
+      <article class="stat-card"><span class="stat-label">Tests tracked</span><strong id="statTests">0</strong><span class="stat-foot">Different test types</span></article>
+      <article class="stat-card"><span class="stat-label">Latest entry</span><strong id="statLatest">—</strong><span class="stat-foot" id="statLatestDate">No readings yet</span></article>
+    </div>
+    <div class="overview-foot" id="overviewMessage">Your health history will appear here as you add readings.</div>
+  </section>
+
+  <section class="card" id="insightsCard" aria-label="Reading trends and report">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div><div class="eyebrow" style="color:var(--teal)">STAGE 6</div><h2 style="font-size:19px;margin:3px 0">Trends & health report</h2><p class="meta" style="margin:0">See how your recorded values have changed. Trends describe numbers only; they do not determine whether a result is medically better or worse.</p></div>
+      <div style="min-width:130px"><label class="meta" for="reportWindow">Report period</label><select id="reportWindow"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 12 months</option><option value="all">All records</option></select></div>
+    </div>
+    <div id="trendInsights" style="margin-top:12px"><p class="empty">Add readings to see numerical trends.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button class="add" id="buildReport" style="width:auto;margin:0">Build report</button>
+      <button class="add" id="printHealthReport" style="width:auto;margin:0;background:var(--surface);color:var(--ink);border:1px solid var(--line)">Print / Save PDF</button>
+    </div>
+    <div id="reportPreview" class="meta" style="margin-top:12px"></div>
+  </section>
+  <section class="card" id="appointmentCard" aria-label="Appointment preparation">
+    <h2 style="font-size:18px;margin:0 0 6px">Prepare for a doctor visit</h2>
+    <p class="meta" style="margin:0 0 10px">Write down what you want to discuss. This information is included in the printable report on this device only.</p>
+    <label class="meta" for="visitNotes">Questions, symptoms or context to discuss</label>
+    <textarea id="visitNotes" rows="4" maxlength="2000" placeholder="Example: What does this trend mean for me? Should I repeat this test?"></textarea>
+    <p class="meta" style="margin:8px 0 0">This note is saved in this browser only and is not sent to your doctor or uploaded to cloud backup.</p>
+  </section>
+
+  <section class="card" id="accountCard" aria-label="Cloud account">
+    <h2 style="font-size:18px;margin:0 0 6px">Account & cloud backup</h2>
+    <p class="meta" id="authStatus">Sign in or create an account to back up your readings securely to your own account.</p>
+    <div class="fld" id="authFields">
+      <div><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
+      <div><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 8 characters"></div>
+    </div>
+
+    <div id="policyConsent" style="margin:10px 0;padding:11px;border:1px solid var(--line);border-radius:9px">
+      <label style="display:flex;align-items:flex-start;gap:9px;font-size:13px"><input id="acceptPolicies" type="checkbox" style="margin-top:3px;flex:0 0 auto"><span>I have read and agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and acknowledge the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. I understand cloud backup stores my records in my account.</span></label>
+      <div class="meta" style="margin-top:5px">Required for cloud account access. Local-only use remains available.</div>
+      <button class="add" id="acceptPoliciesContinue" style="width:auto;margin-top:9px" hidden>Accept current policies & continue</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button class="add" id="signIn" style="width:auto;margin:0">Sign in</button>
+      <button class="add" id="signUp" style="width:auto;margin:0;background:var(--surface);color:var(--ink);border:1px solid var(--line)">Create account</button>
+      <button class="add" id="syncNow" style="width:auto;margin:0" hidden>Sync now</button>
+      <button class="add" id="signOut" style="width:auto;margin:0;background:var(--surface);color:var(--ink);border:1px solid var(--line)" hidden>Sign out</button>
+    </div>
+    <div class="meta" id="authMessage" role="status" aria-live="polite" style="margin-top:9px"></div>
+
+    <div id="deleteAccountArea" hidden style="margin-top:16px;padding-top:13px;border-top:1px solid var(--line)">
+      <div style="font-weight:600;color:var(--danger,#9b3535)">Delete cloud account</div>
+      <p class="meta">Permanently deletes your sign-in account and linked cloud records after billing is closed. This cannot be undone. Local browser copies and exported backups must be deleted separately from each device.</p>
+      <label class="meta" style="display:flex;gap:8px;align-items:flex-start"><input id="confirmDelete" type="checkbox" style="margin-top:3px">I understand that account deletion is permanent.</label>
+      <button class="add" id="deleteAccount" style="width:auto;margin-top:8px;background:#9b3535" disabled>Delete my cloud account</button>
+    </div>
+
+    <p class="meta" style="margin:10px 0 0">Cloud sync is optional. Your readings remain on this device when you are signed out. Use Export data for an independent backup.</p>
+  </section>
+
+  <section class="pricing-wrap" id="pricing" aria-label="Subscription plans">
+    <div class="pricing-head">
+      <div><div class="eyebrow" style="color:var(--teal)">BLOOD READING LOG PLUS</div><h2 style="font-size:20px;margin:3px 0">Choose how you want to use the app</h2><p class="meta" style="margin:0">Start free. Upgrade when you need the extra tools.</p></div>
+      <div class="meta" id="subscriptionStatus" role="status">Free plan · No active subscription</div>
+    </div>
+    <div class="pricing-grid">
+      <article class="plan-card">
+        <div style="font-weight:600">Free</div><div class="plan-price">₦0</div><div class="meta">Always free</div>
+        <ul class="plan-list"><li>Record blood test readings</li><li>Charts and history</li><li>Doctor-friendly summary</li><li>Local data export</li></ul>
+        <button class="plan-btn secondary" type="button" disabled>Included</button>
+      </article>
+      <article class="plan-card featured">
+        <div style="font-weight:600">Plus <span class="meta">· suggested plan</span></div><div class="plan-price" id="monthlyPrice">₦1,500</div><div class="meta">per month · or <span id="annualPrice">₦15,000/year</span></div>
+        <ul class="plan-list"><li>Everything in Free</li><li>Secure account cloud backup</li><li>Sync across your devices</li><li>Priority product support</li></ul>
+        <div style="display:grid;gap:8px"><button class="plan-btn" type="button" data-plan="monthly">Choose monthly</button><button class="plan-btn secondary" type="button" data-plan="annual">Choose annual</button></div>
+      </article>
+    </div>
+    <div class="meta" id="billingMessage" aria-live="polite">Demo pricing is editable in billing-config.js. Payments stay disabled until Paystack and Supabase are configured.</div>
+    <p class="meta" style="margin:8px 0 0">A subscription pays for tracking and storage features, not medical advice, diagnosis, or clinical care. Review the privacy policy and terms before accepting payments.</p>
+  </section>
+  <div class="tabs" id="units" role="group" aria-label="Units"><button data-u="us">US units (mg/dL, %)</button><button data-u="si">International (mmol/L)</button></div>
+  <div class="tabs" id="sexes" role="group" aria-label="Reference ranges for"><button data-s="">General ranges</button><button data-s="m">Male ranges</button><button data-s="f">Female ranges</button></div>
+  <div class="card" id="due" hidden></div>
+  <div class="tabs" id="tabs" role="group" aria-label="Test type"></div>
+  <div class="card">
+    <div class="fld">
+      <div><label for="val" id="vl">Value</label><input id="val" type="number" step="any" inputmode="decimal"></div>
+      <div id="cw"><label for="ctx">When</label><select id="ctx"></select></div>
+      <div><label for="dt">Date and time</label><input id="dt" type="datetime-local"></div>
+      <div style="flex-basis:100%"><label for="note">Note (optional)</label><input id="note" type="text" maxlength="80" placeholder="e.g. after a run, felt dizzy"></div>
+    </div>
+    <button class="add" id="add">Add reading</button>
+    <div class="meta" id="err" role="status" style="margin-top:8px"></div>
+  </div>
+  <div class="card" id="latest"></div>
+  <div class="card" id="tgt">
+    <div class="meta" style="margin-bottom:10px">My target range: enter the range your doctor gave you for the test selected above. Charts, flags and the summary will use it.</div>
+    <div class="fld">
+      <div id="tcw"><label for="tctx">Target for</label><select id="tctx"></select></div>
+      <div><label for="tlo">Lowest</label><input id="tlo" type="number" step="any" inputmode="decimal"></div>
+      <div><label for="thi">Highest</label><input id="thi" type="number" step="any" inputmode="decimal"></div>
+    </div>
+    <div style="display:flex;gap:10px"><button class="add" id="tsave">Save target</button><button class="add" id="treset" style="background:var(--surface);color:var(--ink);border:1px solid var(--line)">Use typical range</button></div>
+    <div class="meta" id="tmsg" role="status" style="margin-top:8px"></div>
+  </div>
+  <div class="card" id="chartcard"><svg id="chart" viewBox="0 0 600 200" role="img" aria-label="Trend chart of readings"></svg></div>
+  <div class="card" id="hist"></div>
+  <button class="add" id="copy" style="background:var(--surface);color:var(--ink);border:1px solid var(--line)">Copy summary for my doctor</button>
+  <div class="meta" id="cmsg" role="status" style="margin-top:8px"></div>
+  <textarea id="out" readonly rows="8" hidden style="width:100%;margin-top:8px;font:14px/1.4 inherit;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)"></textarea>
+  <div class="card">
+    <div class="meta" style="margin-bottom:10px">Reminders: a banner appears at the top when a test is due. This page can’t send notifications while it’s closed.</div>
+    <div class="fld"><div><label for="rsel" id="rl">Reminder</label><select id="rsel"><option value="0">Off</option><option value="1">Every day</option><option value="2">Every 2 days</option><option value="7">Every week</option><option value="14">Every 2 weeks</option><option value="30">Every month</option></select></div></div>
+    <div class="meta" id="rmsg" role="status" style="margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <div class="meta" style="margin-bottom:10px">Backup: "Export data" makes a code holding all your readings, targets and reminders. It looks like gibberish, which is normal. Save it in a note, then paste it here and tap Restore from text to bring your data back on this or another device. Restoring adds to what you have and doesn’t delete anything. For a readable report, use Copy summary for my doctor.</div>
+    <div style="display:flex;gap:10px"><button class="add" id="bexp" style="margin-top:0">Export data</button><button class="add" id="bimp" style="margin-top:0;background:var(--surface);color:var(--ink);border:1px solid var(--line)">Restore from text</button></div>
+    <button class="add" id="clearLocalData" style="margin-top:10px;background:var(--surface);color:#9b3535;border:1px solid var(--line)">Clear local data on this device</button>
+
+    <textarea id="bbox" rows="5" placeholder="Exported data appears here. To restore, paste it here and tap Restore from text." style="width:100%;margin-top:10px;font:14px/1.4 inherit;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></textarea>
+    <div class="meta" id="bmsg" role="status" style="margin-top:8px"></div>
+  </div>
+  <p class="note">Ranges are general adult guidelines and your doctor’s targets may differ. A reading outside range isn’t a diagnosis; contact a doctor if you’re worried or feel unwell.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="billing-config.js"></script>
+<script>
+var TESTS={
+glu:{n:"Glucose",u:"mg/dL",c:[["Fasting",70,99],["After a meal",70,139],["Random",70,139]]},
+a1c:{n:"HbA1c",u:"%",c:[["Any time",4,5.6]]},
+tc:{n:"Total cholesterol",u:"mg/dL",c:[["Any time",0,199]]},
+ldl:{n:"LDL",u:"mg/dL",c:[["Any time",0,99]]},
+hdl:{n:"HDL",u:"mg/dL",c:[["Any time",40,100]]},
+tg:{n:"Triglycerides",u:"mg/dL",c:[["Any time",0,149]]},
+hb:{n:"Hemoglobin",u:"g/dL",c:[["Any time",12,17.5]]},
+plt:{n:"Platelets",u:"×10⁹/L",c:[["Any time",150,450]]},
+wbc:{n:"White blood cells",u:"×10⁹/L",c:[["Any time",4.5,11]]},
+na:{n:"Sodium",u:"mmol/L",c:[["Any time",135,145]]},
+k:{n:"Potassium",u:"mmol/L",c:[["Any time",3.5,5]]},
+cr:{n:"Creatinine",u:"mg/dL",c:[["Any time",0.6,1.3]]},
+tsh:{n:"TSH",u:"mIU/L",c:[["Any time",0.4,4]]},
+fer:{n:"Ferritin",u:"ng/mL",c:[["Any time",12,300]]}};
+var KEY="bloodlog-v1",RK="bloodlog-ranges-v1",cur="glu",data=[],custom={};
+try{custom=JSON.parse(localStorage.getItem(RK)||"{}")}catch(e){custom={}}
+var MK="bloodlog-rem-v1",rem={};
+try{rem=JSON.parse(localStorage.getItem(MK)||"{}")}catch(e){rem={}}
+try{data=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){data=[]}
+var $=function(i){return document.getElementById(i)};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){};scheduleCloudSave()}
+function nowLocal(){var d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
+function range(r){var c=TESTS[r.t].c,i=c[r.x]?r.x:0,u=custom[r.t+":"+i],z=SX[r.t]&&SX[r.t][sex];return u?[c[i][0],u[0],u[1]]:z?[c[i][0],z[0],z[1]]:c[i]}
+function status(r){var g=range(r),x=D(r.t,r.v);return x<D(r.t,g[1])?"low":x>D(r.t,g[2])?"high":"ok"}
+var LBL={low:"Below range",high:"Above range",ok:"In range"};
+function fmt(ts){return new Date(ts).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})}
+function tabs(){
+ var h="";for(var k in TESTS)h+='<button data-k="'+k+'" aria-pressed="'+(k===cur)+'">'+TESTS[k].n+'</button>';
+ $("tabs").innerHTML=h;
+ $("tabs").querySelectorAll("button").forEach(function(b){b.onclick=function(){cur=b.dataset.k;$("err").textContent="";render()}});
+}
+
+function updateOverview(){
+  var total=data.length, kinds={};
+  data.forEach(function(r){if(TESTS[r.t])kinds[r.t]=1});
+  $("statTotal").textContent=String(total);
+  $("statTests").textContent=String(Object.keys(kinds).length);
+  var latest=data.slice().sort(function(a,b){return b.ts-a.ts})[0];
+  if(latest && TESTS[latest.t]){
+    $("statLatest").textContent=D(latest.t,latest.v)+" "+UN(latest.t);
+    $("statLatestDate").textContent=TESTS[latest.t].n+" · "+fmt(latest.ts);
+    $("overviewMessage").textContent="You are tracking "+Object.keys(kinds).length+" test type"+(Object.keys(kinds).length===1?"":"s")+". Keep adding readings to see changes over time.";
+  }else{
+    $("statLatest").textContent="—";
+    $("statLatestDate").textContent="No readings yet";
+    $("overviewMessage").textContent="Your health history will appear here as you add readings.";
+  }
+}
+
+function render(){
+ var T=TESTS[cur];tabs();unitBtns();tgtInit();remInit();dueBanner();
+ $("vl").textContent="Value ("+UN(cur)+")";
+ var o="";T.c.forEach(function(c,i){o+='<option value="'+i+'">'+c[0]+'</option>'});
+ $("ctx").innerHTML=o;$("cw").style.display=T.c.length>1?"block":"none";
+ var rows=data.filter(function(r){return r.t===cur}).sort(function(a,b){return a.ts-b.ts});
+ var L=$("latest");
+ if(!rows.length){L.innerHTML='<div class="empty">No '+T.n.toLowerCase()+' readings yet. Add your first one above.</div>';$("chartcard").style.display="none";$("hist").style.display="none";return}
+ $("chartcard").style.display="block";$("hist").style.display="block";
+ var r=rows[rows.length-1],s=status(r),g=range(r),k=cur,cx=r.x||0;
+ var sm=rows.filter(function(x){return (x.x||0)===cx});
+ var avg=sm.reduce(function(a,x){return a+x.v},0)/sm.length;
+ var prev=sm.length>1?sm[sm.length-2]:null;
+ var diff=prev?(r.v-prev.v):null;
+ L.innerHTML='<div class="latest"><span class="big">'+D(k,r.v)+'</span><span class="meta">'+UN(k)+'</span><span class="st s-'+s+'">'+LBL[s]+'</span></div>'+
+  '<div class="meta">Latest, '+fmt(r.ts)+'. '+(custom[r.t+":"+(r.x||0)]?"Your target":"Typical")+': '+(g[1]===0?"up to "+D(k,g[2]):D(k,g[1])+" to "+D(k,g[2]))+' '+UN(k)+'.</div>'+
+  '<div class="meta">'+(T.c.length>1?T.c[cx][0]+': ':'')+sm.length+' reading'+(sm.length>1?"s":"")+', average '+D(k,avg)+
+  (diff!==null?', '+(diff===0?"no change":(diff>0?"up ":"down ")+Math.abs(D(k,diff,1)))+' since the last one':"")+'.</div>';
+ chart(sm.slice(-20));
+ var h="";rows.slice().reverse().forEach(function(x){var st=status(x);
+  h+='<div class="entry"><span class="v s-'+st+'">'+D(cur,x.v)+' '+UN(cur)+'</span><span class="d">'+fmt(x.ts)+(T.c.length>1?' · '+esc(T.c[x.x][0]):'')+(x.n?'<br>'+esc(x.n):'')+'</span><button data-id="'+x.id+'" aria-label="Delete reading">Delete</button></div>'});
+ $("hist").innerHTML=h;
+ $("hist").querySelectorAll("button").forEach(function(b){b.onclick=function(){data=data.filter(function(d){return d.id!=b.dataset.id});save();render()}});
+}
+function chart(rows){
+ var W=600,H=200,pl=52,pr=14,pt=14,pb=28,g=range(rows[rows.length-1]),k=rows[0].t;
+ var lo=g[1],hi=g[2],span=hi-lo||hi;
+ var vs=rows.map(function(r){return r.v});
+ var ymin=Math.min(Math.max(0,lo-span*.3),Math.min.apply(null,vs)),ymax=Math.max(hi+span*.3,Math.max.apply(null,vs));
+ var Y=function(v){return pt+(ymax-v)/(ymax-ymin)*(H-pt-pb)};
+ var X=function(i){return rows.length===1?(pl+W-pr)/2:pl+i*(W-pl-pr)/(rows.length-1)};
+ var s='<rect x="'+pl+'" y="'+Y(hi)+'" width="'+(W-pl-pr)+'" height="'+(Y(lo)-Y(hi))+'" fill="var(--zone)" rx="4"/>';
+ s+='<text x="'+(pl-6)+'" y="'+(Y(hi)+4)+'" text-anchor="end" font-size="18" fill="var(--mute)">'+D(k,hi)+'</text>';
+ if(lo>0)s+='<text x="'+(pl-6)+'" y="'+(Y(lo)+4)+'" text-anchor="end" font-size="18" fill="var(--mute)">'+D(k,lo)+'</text>';
+ var pts=rows.map(function(r,i){return X(i)+","+Y(r.v)}).join(" ");
+ if(rows.length>1)s+='<polyline points="'+pts+'" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round"/>';
+ rows.forEach(function(r,i){s+='<circle cx="'+X(i)+'" cy="'+Y(r.v)+'" r="5" fill="var(--'+status(r)+')" stroke="var(--surface)" stroke-width="2"/>'});
+ s+='<text x="'+pl+'" y="'+(H-6)+'" font-size="18" fill="var(--mute)">'+new Date(rows[0].ts).toLocaleDateString(undefined,{month:"short",day:"numeric"})+'</text>';
+ if(rows.length>1)s+='<text x="'+(W-pr)+'" y="'+(H-6)+'" text-anchor="end" font-size="18" fill="var(--mute)">'+new Date(rows[rows.length-1].ts).toLocaleDateString(undefined,{month:"short",day:"numeric"})+'</text>';
+ $("chart").innerHTML=s;
+}
+function saveR(){try{localStorage.setItem(RK,JSON.stringify(custom))}catch(e){};scheduleCloudSave()}
+function tgtInit(){
+ var T=TESTS[cur],o="";
+ T.c.forEach(function(c,i){o+='<option value="'+i+'">'+c[0]+'</option>'});
+ $("tctx").innerHTML=o;$("tcw").style.display=T.c.length>1?"block":"none";
+ tgtFill();
+}
+function tgtFill(){
+ var i=+$("tctx").value||0,c=range({t:cur,x:i}),u=custom[cur+":"+i];
+ $("tlo").value=u?D(cur,u[0]):"";$("thi").value=u?D(cur,u[1]):"";
+ $("tlo").placeholder=D(cur,c[1]);$("thi").placeholder=D(cur,c[2]);
+ $("tmsg").textContent=u?"Using your target.":"Using the typical range ("+D(cur,c[1])+" to "+D(cur,c[2])+" "+UN(cur)+").";
+}
+$("tctx").onchange=tgtFill;
+$("tsave").onclick=function(){
+ var i=+$("tctx").value||0,lo=parseFloat($("tlo").value),hi=parseFloat($("thi").value);
+ if(isNaN(lo)||isNaN(hi)||hi<=lo){$("tmsg").textContent="Enter both values, with the highest above the lowest (use 0 as the lowest if only an upper limit applies).";return}
+ custom[cur+":"+i]=[toC(cur,lo),toC(cur,hi)];saveR();render();$("tctx").value=i;tgtFill();$("tmsg").textContent="Target saved.";
+};
+$("treset").onclick=function(){
+ var i=+$("tctx").value||0;delete custom[cur+":"+i];saveR();render();$("tctx").value=i;tgtFill();$("tmsg").textContent="Back to the typical range.";
+};
+var U={glu:["mmol/L",1/18.016,0,1],tc:["mmol/L",1/38.67,0,1],ldl:["mmol/L",1/38.67,0,1],hdl:["mmol/L",1/38.67,0,1],tg:["mmol/L",1/88.57,0,1],cr:["µmol/L",88.4,0,0],hb:["g/L",10,0,0],a1c:["mmol/mol",10.929,-23.5,0]};
+var unit="us";
+try{unit=localStorage.getItem("bloodlog-unit")==="si"?"si":"us"}catch(e){}
+function cf(k){return unit==="si"&&U[k]?U[k]:null}
+function UN(k){var c=cf(k);return c?c[0]:TESTS[k].u}
+function D(k,v,d){var c=cf(k);if(!c)return Math.abs(v)>=10?Math.round(v*10)/10:Math.round(v*100)/100;var p=Math.pow(10,c[3]);return Math.round((v*c[1]+(d?0:c[2]))*p)/p}
+function toC(k,d){var c=cf(k);return c?(d-c[2])/c[1]:d}
+var SX={hb:{m:[13.5,17.5],f:[12,15.5]},hdl:{m:[40,100],f:[50,100]},cr:{m:[0.74,1.35],f:[0.59,1.04]},fer:{m:[24,336],f:[11,307]}};
+var sex="";
+try{var sv=localStorage.getItem("bloodlog-sex");sex=sv==="m"||sv==="f"?sv:""}catch(e){}
+document.querySelectorAll("#sexes button").forEach(function(b){b.onclick=function(){sex=b.dataset.s;try{localStorage.setItem("bloodlog-sex",sex)}catch(e){}scheduleCloudSave();render()}});
+function unitBtns(){document.querySelectorAll("#sexes button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.s===sex)});document.querySelectorAll("#units button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.u===unit)})}
+document.querySelectorAll("#units button").forEach(function(b){b.onclick=function(){unit=b.dataset.u;try{localStorage.setItem("bloodlog-unit",unit)}catch(e){}scheduleCloudSave();$("err").textContent="";render()}});
+function saveM(){try{localStorage.setItem(MK,JSON.stringify(rem))}catch(e){};scheduleCloudSave()}
+function lastTs(k){var l=0;data.forEach(function(r){if(r.t===k&&r.ts>l)l=r.ts});return l}
+function dueBanner(){
+ var now=Date.now(),a=[];
+ for(var k in rem){var d=+rem[k];if(!d||!TESTS[k])continue;
+  var l=lastTs(k);
+  if(!l)a.push(TESTS[k].n+" (no readings yet)");
+  else if(now-l>=d*864e5){var n=Math.floor((now-l)/864e5);a.push(TESTS[k].n+" (last reading "+(n<1?"today":n+" day"+(n>1?"s":"")+" ago")+")")}
+ }
+ var e=$("due");
+ if(a.length){e.hidden=false;e.innerHTML="<b>Time to test:</b> "+a.join(", ")+"."}else{e.hidden=true}
+}
+function remInit(){
+ var d=+rem[cur]||0,m="Reminder off.";
+ $("rl").textContent="Reminder for "+TESTS[cur].n;
+ $("rsel").value=String(d);
+ if(d){var l=lastTs(cur),nx=l+d*864e5;m=(!l||nx<=Date.now())?"Due now.":"Next due "+new Date(nx).toLocaleDateString(undefined,{month:"short",day:"numeric"})+"."}
+ $("rmsg").textContent=m;
+}
+$("rsel").onchange=function(){var d=+$("rsel").value;if(d)rem[cur]=d;else delete rem[cur];saveM();render()};
+$("bexp").onclick=function(){
+ var txt="Blood reading log backup\nThis is a backup code, not a report. To restore, paste all of it into this box on the page and tap Restore from text.\n\nBLOODLOG:"+btoa(unescape(encodeURIComponent(JSON.stringify({app:"bloodlog",v:1,data:data,custom:custom,rem:rem})))),b=$("bbox");
+ b.value=txt;b.select();
+ var fail=function(){$("bmsg").textContent="Select and copy the text above."};
+ try{navigator.clipboard.writeText(txt).then(function(){$("bmsg").textContent="Copied. This is a backup code, not a report. Paste it into a note to keep it safe."},fail)}catch(e){fail()}
+};
+$("bimp").onclick=function(){
+ var j=null,s=$("bbox").value,i=s.indexOf("BLOODLOG:");
+ try{j=JSON.parse(i>=0?decodeURIComponent(escape(atob(s.slice(i+9).replace(/\s/g,"")))):s)}catch(e){j=null}
+ if(!j||j.app!=="bloodlog"||!Array.isArray(j.data)){$("bmsg").textContent="That doesn’t look like exported data. Paste the full text and try again.";return}
+ var ids={},n=0;data.forEach(function(r){ids[r.id]=1});
+ j.data.forEach(function(r){
+  if(!r||!TESTS[r.t]||typeof r.v!=="number"||!(r.v>0)||typeof r.ts!=="number")return;
+  var id=r.id||Date.now()+Math.random();if(ids[id])return;
+  ids[id]=1;n++;data.push({id:id,t:r.t,v:r.v,x:+r.x||0,ts:r.ts,n:typeof r.n==="string"?r.n.slice(0,80):""});
+ });
+ if(j.custom&&typeof j.custom==="object")for(var k in j.custom){var u=j.custom[k];if(Array.isArray(u)&&u.length===2&&typeof u[0]==="number"&&typeof u[1]==="number"&&u[1]>u[0])custom[k]=u}
+ if(j.rem&&typeof j.rem==="object")for(var q in j.rem){if(TESTS[q]&&+j.rem[q]>0)rem[q]=+j.rem[q]}
+ save();saveR();saveM();render();
+ $("bmsg").textContent="Restored "+n+" new reading"+(n===1?"":"s")+", plus your targets and reminders.";
+};
+$("add").onclick=function(){
+ var v=parseFloat($("val").value),ts=new Date($("dt").value).getTime();
+ if(isNaN(v)||v<=0){$("err").textContent="Enter the number shown on your meter or report.";return}
+ if(isNaN(ts))ts=Date.now();
+ data.push({id:Date.now()+Math.random(),t:cur,v:toC(cur,v),x:+$("ctx").value||0,ts:ts,n:$("note").value.trim().slice(0,80)});
+ save();$("val").value="";$("note").value="";$("dt").value=nowLocal();$("err").textContent="Added.";render();
+};
+$("copy").onclick=function(){
+ var lines=data.slice().sort(function(a,b){return a.t===b.t?a.ts-b.ts:(a.t<b.t?-1:1)}).map(function(r){
+  var T=TESTS[r.t];if(!T)return "";
+  return T.n+(T.c.length>1?" ("+T.c[r.x||0][0].toLowerCase()+")":"")+": "+D(r.t,r.v)+" "+UN(r.t)+", "+LBL[status(r)].toLowerCase()+", "+fmt(r.ts)+(r.n?" ("+r.n+")":"")});
+ lines=lines.filter(Boolean);
+ if(!lines.length){$("cmsg").textContent="Add a reading first.";return}
+ var txt="Blood readings\n"+lines.join("\n");
+ var o=$("out");o.value=txt;
+ var shown=function(){o.hidden=false;o.select();$("cmsg").textContent="Select and copy the text below."};
+ try{navigator.clipboard.writeText(txt).then(function(){o.hidden=true;$("cmsg").textContent="Copied to clipboard."},shown)}catch(e){shown()}
+};
+$("dt").value=nowLocal();
+$("printReport").onclick=function(){window.print()};
+render();
+
+// Stage 3: optional Supabase authentication and per-user cloud backup.
+var cloudClient=null,cloudUser=null,cloudTimer=null,cloudBusy=false;
+function authMsg(t){$("authMessage").textContent=t||""}
+function scheduleCloudSave(){
+  if(!cloudUser||!cloudClient)return;
+  clearTimeout(cloudTimer);
+  cloudTimer=setTimeout(function(){pushCloud(false)},1200);
+}
+function localPayload(){return {readings:data,targets:custom,reminders:rem,unit:unit,sex:sex,updated_at:new Date().toISOString()}}
+function mergeCloudPayload(remote){
+  if(!remote||typeof remote!=="object")return;
+  var seen={};
+  (Array.isArray(remote.readings)?remote.readings:[]).forEach(function(r){if(r&&r.id!==undefined)seen[String(r.id)]=r});
+  data.forEach(function(r){if(r&&r.id!==undefined)seen[String(r.id)]=r});
+  data=Object.keys(seen).map(function(k){return seen[k]}).filter(function(r){return r&&TESTS[r.t]&&typeof r.v==="number"&&typeof r.ts==="number"});
+  if(remote.targets&&typeof remote.targets==="object")custom=Object.assign({},remote.targets,custom);
+  if(remote.reminders&&typeof remote.reminders==="object")rem=Object.assign({},remote.reminders,rem);
+  if(!localStorage.getItem("bloodlog-unit")&&remote.unit==="si")unit="si";
+  if(!localStorage.getItem("bloodlog-sex")&&(remote.sex==="m"||remote.sex==="f"))sex=remote.sex;
+  saveLocalOnly();render();
+}
+function saveLocalOnly(){
+  try{localStorage.setItem(KEY,JSON.stringify(data));localStorage.setItem(RK,JSON.stringify(custom));localStorage.setItem(MK,JSON.stringify(rem));localStorage.setItem("bloodlog-unit",unit);localStorage.setItem("bloodlog-sex",sex)}catch(e){}
+}
+async function pushCloud(showMessage){
+  if(!cloudUser||!cloudClient||cloudBusy)return;
+  cloudBusy=true;
+  try{
+    var result=await cloudClient.from("bloodlog_user_data").upsert({user_id:cloudUser.id,data:localPayload(),updated_at:new Date().toISOString()},{onConflict:"user_id"});
+    if(result.error)throw result.error;
+    if(showMessage)authMsg("Cloud backup updated.");
+  }catch(e){authMsg("Cloud sync failed: "+(e.message||"Please check your connection and database setup."));}
+  finally{cloudBusy=false;}
+}
+async function loadCloud(){
+  if(!cloudUser||!cloudClient)return;
+  authMsg("Loading your cloud backup…");
+  try{
+    var result=await cloudClient.from("bloodlog_user_data").select("data").eq("user_id",cloudUser.id).maybeSingle();
+    if(result.error)throw result.error;
+    if(result.data&&result.data.data){mergeCloudPayload(result.data.data);await pushCloud(false);authMsg("Signed in. Your readings and settings have been synced.");}
+    else {await pushCloud(false);authMsg("Account ready. This device’s readings have been backed up to your account.");}
+  }catch(e){authMsg("Could not load cloud data: "+(e.message||"Check your Supabase table and access policies."));}
+}
+async function recordPolicyConsent(user){
+  if(!cloudClient||!user)return false;
+  var result=await cloudClient.from("bloodlog_policy_acceptances").insert({
+    user_id:user.id,privacy_version:"1.0",terms_version:"1.0",source:"web"
+  });
+  if(result.error){authMsg("Could not record your policy acceptance. Cloud sync remains paused. Please retry or contact support.");return false}
+  return true;
+}
+async function continueAfterPolicyAcceptance(){
+  if(!cloudUser||!$("acceptPolicies").checked){authMsg("Please review and accept the current Terms of Service and Privacy Policy.");return}
+  $("acceptPoliciesContinue").disabled=true;
+  var ok=await recordPolicyConsent(cloudUser);
+  $("acceptPoliciesContinue").disabled=false;
+  if(!ok)return;
+  $("policyConsent").hidden=true;$("syncNow").hidden=false;$("deleteAccountArea").hidden=false;
+  authMsg("Policy acceptance recorded. Loading your cloud backup…");
+  await loadCloud();
+}
+function setSignedIn(user){
+  cloudUser=user||null;
+  $("authFields").hidden=!!user;
+  $("signIn").hidden=!!user;$("signUp").hidden=!!user;
+  $("syncNow").hidden=true;$("signOut").hidden=!user;
+  $("deleteAccountArea").hidden=true;
+  $("acceptPoliciesContinue").hidden=true;
+  $("authStatus").textContent=user?"Signed in as "+user.email:"Sign in or create an account to back up your readings to your own account.";
+  if(user){
+    $("policyConsent").hidden=false;
+    authMsg("Checking your acceptance of the current privacy policy and terms…");
+    (async function(){
+      var q=await cloudClient.from("bloodlog_policy_acceptances").select("id")
+        .eq("user_id",user.id).eq("privacy_version","1.0").eq("terms_version","1.0").limit(1).maybeSingle();
+      if(!cloudUser||cloudUser.id!==user.id)return;
+      if(q.error){$("acceptPoliciesContinue").hidden=false;authMsg("Could not verify policy acceptance. Cloud sync is paused until this is resolved.");return}
+      if(q.data){
+        $("policyConsent").hidden=true;$("syncNow").hidden=false;$("deleteAccountArea").hidden=false;
+        loadCloud();setTimeout(refreshSubscription,500);
+      }else{
+        $("acceptPoliciesContinue").hidden=false;
+        authMsg("Please review the current policies, tick the box, and accept to continue to cloud sync.");
+      }
+    })();
+  }else{
+    $("policyConsent").hidden=false;
+    $("acceptPoliciesContinue").hidden=true;
+    authMsg("You are signed out. This device’s local readings are still available.");
+  }
+}
+$("acceptPoliciesContinue").addEventListener("click",continueAfterPolicyAcceptance);
+function initCloudAuth(){
+  var cfg=window.BLOODLOG_SUPABASE||{};
+  if(!window.supabase||!cfg.url||!cfg.anonKey||cfg.url.indexOf("YOUR_")>=0||cfg.anonKey.indexOf("YOUR_")>=0){
+    $("signIn").disabled=true;$("signUp").disabled=true;authMsg("Cloud sync is not configured yet. Add your Supabase project URL and anon/publishable key to supabase-config.js, then reload.");return;
+  }
+  cloudClient=window.supabase.createClient(cfg.url,cfg.anonKey);
+  cloudClient.auth.getSession().then(function(r){if(r.error)throw r.error;setSignedIn(r.data.session?r.data.session.user:null)}).catch(function(e){authMsg("Authentication error: "+e.message)});
+  cloudClient.auth.onAuthStateChange(function(event,session){setSignedIn(session?session.user:null)});
+}
+$("signUp").onclick=async function(){
+  var email=$("authEmail").value.trim(),password=$("authPassword").value;
+  if(!email||password.length<8){authMsg("Enter a valid email and a password with at least 8 characters.");return}
+  if(!$("acceptPolicies").checked){authMsg("Please read and accept the Terms of Service and acknowledge the Privacy Policy before creating a cloud account.");return}
+  authMsg("Creating account…");
+  var r=await cloudClient.auth.signUp({email:email,password:password});
+  if(r.error){authMsg(r.error.message);return}
+  if(r.data.session&&r.data.user)authMsg("Account created. Review and accept the current policies once signed in to enable cloud sync.");
+  else authMsg("Account created. Check your email for the confirmation link. After signing in, accept the current policies to enable cloud sync.");
+};
+$("signIn").onclick=async function(){
+  var email=$("authEmail").value.trim(),password=$("authPassword").value;
+  if(!email||!password){authMsg("Enter your email and password.");return}
+  authMsg("Signing in…");var r=await cloudClient.auth.signInWithPassword({email:email,password:password});
+  if(r.error)authMsg(r.error.message);
+};
+$("signOut").onclick=async function(){var r=await cloudClient.auth.signOut();if(r.error)authMsg(r.error.message);else setSignedIn(null)};
+$("syncNow").onclick=function(){pushCloud(true)};
+
+// Stage 4: Paystack checkout is initialized and verified only by Supabase Edge Functions.
+function naira(value){return "₦"+Number(value||0).toLocaleString("en-NG")}
+(function showPrices(){var b=window.BLOODLOG_BILLING||{};if(b.monthlyNaira)$ ("monthlyPrice").textContent=naira(b.monthlyNaira);if(b.annualNaira)$ ("annualPrice").textContent=naira(b.annualNaira)+"/year"})();
+async function refreshSubscription(){
+  if(!cloudClient||!cloudUser)return;
+  var q=await cloudClient.from("bloodlog_subscriptions").select("plan,status,current_period_end").eq("user_id",cloudUser.id).maybeSingle();
+  if(q.error){$("subscriptionStatus").textContent="Subscription status unavailable";return}
+  if(q.data&&q.data.status==="active")$("subscriptionStatus").textContent="Plus · Active"+(q.data.current_period_end?" until "+new Date(q.data.current_period_end).toLocaleDateString():"");
+  else if(q.data&&q.data.status==="past_due")$("subscriptionStatus").textContent="Plus · Payment needs attention";
+  else if(q.data&&q.data.status==="cancelled")$("subscriptionStatus").textContent="Subscription cancelled · Free features remain available";
+  else $("subscriptionStatus").textContent="Free plan · No active subscription";
+}
+async function startCheckout(plan){
+  if(!cloudClient||!cloudUser){$("billingMessage").textContent="Please sign in or create an account before choosing a plan.";$("accountCard").scrollIntoView({behavior:"smooth"});return}
+  var b=window.BLOODLOG_BILLING||{};
+  if(!b.enabled){$("billingMessage").textContent="Payments are not active yet. Configure Paystack plan codes and Supabase Edge Function secrets first.";return}
+  $("billingMessage").textContent="Preparing secure Paystack checkout…";
+  document.querySelectorAll("[data-plan]").forEach(function(x){x.disabled=true});
+  try{
+    var result=await cloudClient.functions.invoke("paystack-checkout",{body:{plan:plan}});
+    if(result.error)throw result.error;
+    if(!result.data||!result.data.authorization_url)throw new Error((result.data&&result.data.error)||"Checkout could not be started.");
+    location.href=result.data.authorization_url;
+  }catch(e){$("billingMessage").textContent="Could not start checkout: "+(e.message||"Please try again.");document.querySelectorAll("[data-plan]").forEach(function(x){x.disabled=false})}
+}
+document.querySelectorAll("[data-plan]").forEach(function(button){button.addEventListener("click",function(){startCheckout(button.dataset.plan)})});
+async function verifyReturnedPayment(){
+  if(!cloudClient||!cloudUser)return;
+  var params=new URLSearchParams(location.search),reference=params.get("reference")||params.get("trxref");
+  if(!reference)return;
+  $("billingMessage").textContent="Confirming your payment securely…";
+  try{
+    var r=await cloudClient.functions.invoke("paystack-verify",{body:{reference:reference}});
+    if(r.error)throw r.error;
+    $("billingMessage").textContent=r.data&&r.data.active?"Payment confirmed. Your Plus subscription is active.":"Payment received for verification. Your plan status will update when Paystack confirms the subscription.";
+    await refreshSubscription();
+  }catch(e){$("billingMessage").textContent="We could not confirm this payment yet. Do not pay again immediately; check your Paystack receipt or contact support."}
+  history.replaceState({},document.title,location.pathname+location.hash);
+}
+
+// Stage 6: numerical trend summaries, printable report, and appointment notes.
+function selectedReportRows(){
+  var w=$("reportWindow").value,cut=w==="all"?0:Date.now()-Number(w)*864e5;
+  return data.filter(function(r){return TESTS[r.t]&&r.ts>=cut}).sort(function(a,b){return a.ts-b.ts});
+}
+function reportPeriodLabel(){
+  var v=$("reportWindow").value;
+  return v==="all"?"All recorded dates":v==="365"?"Last 12 months":"Last "+v+" days";
+}
+function trendDirection(first,last){
+  var delta=last.v-first.v,scale=Math.max(Math.abs(first.v),Math.abs(last.v),1);
+  if(Math.abs(delta)/scale<0.02)return "Little numerical change";
+  return delta>0?"Numerically higher":"Numerically lower";
+}
+function buildTrendInsights(){
+  var rows=selectedReportRows(),by={};
+  rows.forEach(function(r){(by[r.t]||(by[r.t]=[])).push(r)});
+  var keys=Object.keys(by);
+  if(!keys.length){$("trendInsights").innerHTML='<p class="empty">No readings in this period. Add a reading or choose a longer report period.</p>';return}
+  var out="";
+  keys.forEach(function(k){
+    var a=by[k],first=a[0],last=a[a.length-1],change=last.v-first.v;
+    var detail=a.length===1?"One reading recorded":(trendDirection(first,last)+" · change "+(change>0?"+":"")+D(k,change)+" "+UN(k));
+    out+='<div class="trend-row"><div><div class="trend-name">'+esc(TESTS[k].n)+'</div><span class="trend-tag">'+a.length+' reading'+(a.length===1?"":"s")+'</span></div><div class="trend-detail">First: '+D(k,first.v)+'<br>Latest: '+D(k,last.v)+'<br>'+esc(detail)+'</div></div>';
+  });
+  $("trendInsights").innerHTML=out;
+}
+function buildHealthReport(){
+  var rows=selectedReportRows(),by={};
+  rows.forEach(function(r){(by[r.t]||(by[r.t]=[])).push(r)});
+  var notes=$("visitNotes").value.trim();
+  var dateText=new Date().toLocaleDateString();
+  var htmlOut='<div class="report-sheet"><h3>Blood Reading Log — Personal Reading Report</h3><p><b>Generated:</b> '+dateText+'</p><p><b>Period:</b> '+esc(reportPeriodLabel())+'</p><p><b>Records included:</b> '+rows.length+'</p>';
+  if(!rows.length)htmlOut+='<p>No readings were recorded in the selected period.</p>';
+  else{
+    htmlOut+='<table class="report-table"><thead><tr><th>Test</th><th>Readings</th><th>Earliest</th><th>Latest</th><th>Numerical change</th></tr></thead><tbody>';
+    Object.keys(by).forEach(function(k){
+      var a=by[k],f=a[0],l=a[a.length-1],delta=l.v-f.v;
+      htmlOut+='<tr><td>'+esc(TESTS[k].n)+' ('+esc(UN(k))+')</td><td>'+a.length+'</td><td>'+D(k,f.v)+'<br>'+new Date(f.ts).toLocaleDateString()+'</td><td>'+D(k,l.v)+'<br>'+new Date(l.ts).toLocaleDateString()+'</td><td>'+(delta>0?"+":"")+D(k,delta,1)+'</td></tr>';
+    });
+    htmlOut+='</tbody></table>';
+  }
+  htmlOut+='<p style="margin-top:12px"><b>Important:</b> This report reproduces values entered by the user. Numerical movement is not a clinical assessment and does not indicate improvement or deterioration. Reference ranges are general guides and may not apply to an individual.</p>';
+  htmlOut+='<p><b>Questions / context for appointment:</b><br>'+esc(notes||"None added").replace(/\n/g,"<br>")+'</p>';
+  htmlOut+='<p>Bring original laboratory reports and discuss results with a qualified healthcare professional.</p></div>';
+  $("reportPreview").innerHTML=htmlOut;
+  return !!rows.length;
+}
+$("reportWindow").addEventListener("change",function(){buildTrendInsights();$("reportPreview").innerHTML=""});
+$("buildReport").addEventListener("click",function(){buildTrendInsights();buildHealthReport()});
+$("printHealthReport").addEventListener("click",function(){
+  buildTrendInsights();buildHealthReport();
+  document.body.classList.add("report-print");
+  window.print();
+  setTimeout(function(){document.body.classList.remove("report-print")},500);
+});
+window.addEventListener("afterprint",function(){document.body.classList.remove("report-print")});
+// Appointment notes are kept locally on this device only.
+try{$("visitNotes").value=localStorage.getItem("bloodlog-visit-notes")||""}catch(e){}
+$("visitNotes").addEventListener("input",function(){try{localStorage.setItem("bloodlog-visit-notes",$("visitNotes").value)}catch(e){}});
+buildTrendInsights();
+
+
+$("confirmDelete").addEventListener("change",function(){$("deleteAccount").disabled=!this.checked});
+$("deleteAccount").addEventListener("click",async function(){
+  if(!$("confirmDelete").checked||!cloudClient||!cloudUser)return;
+  var finalCheck=window.confirm("Permanently delete your Blood Reading Log cloud account and linked cloud data? This cannot be undone.");
+  if(!finalCheck)return;
+  $("deleteAccount").disabled=true;authMsg("Requesting account deletion…");
+  try{
+    var sessionResult=await cloudClient.auth.getSession();
+    var access=sessionResult.data&&sessionResult.data.session&&sessionResult.data.session.access_token;
+    if(!access)throw new Error("Please sign in again.");
+    var response=await fetch((window.BLOODLOG_SUPABASE.url||"")+"/functions/v1/delete-account",{
+      method:"POST",headers:{"Authorization":"Bearer "+access,"apikey":window.BLOODLOG_SUPABASE.anonKey,"Content-Type":"application/json"},body:"{}"
+    });
+    var payload=await response.json();
+    if(!response.ok||!payload.deleted)throw new Error(payload.error||"Deletion could not be completed.");
+    await cloudClient.auth.signOut();
+    authMsg("Cloud account deleted. Local records on this device have been kept. Use Clear local data below only if you also want to erase this device's copy.");
+    $("confirmDelete").checked=false;
+  }catch(e){authMsg(e.message||"Account deletion failed.");$("deleteAccount").disabled=false}
+});
+
+
+$("clearLocalData").addEventListener("click",function(){
+  if(!window.confirm("Delete all locally stored readings, targets, reminders, settings and appointment notes from this browser? This does not delete cloud data or exported backups."))return;
+  try{
+    [KEY,RK,MK,"bloodlog-unit","bloodlog-sex","bloodlog-visit-notes"].forEach(function(k){localStorage.removeItem(k)});
+    data=[];custom={};rem={};unit="us";sex="";
+    render();buildTrendInsights();$("reportPreview").innerHTML="";
+    $("bmsg").textContent="Local data on this device has been cleared. Cloud account data, if any, is unchanged.";
+  }catch(e){$("bmsg").textContent="Could not clear all local data. Check browser storage permissions."}
+});
+
+initCloudAuth();
+setTimeout(function(){refreshSubscription();verifyReturnedPayment()},900);
+</script>
+
+<script>
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./service-worker.js").catch(function (err) {
+      console.warn("Offline support could not be enabled:", err);
+    });
+  });
+}
+</script>
+
+</body>
+</html>
